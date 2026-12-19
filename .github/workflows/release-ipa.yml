@@ -1,0 +1,40 @@
+name: Publish IPA Release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID containing the EeveeSpotify-IPA artifact"
+        required: true
+        type: string
+        default: "50546407747"
+      tag:
+        description: "Release tag"
+        required: true
+        type: string
+        default: "7.5.1"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: EeveeSpotify-IPA
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-assets
+      - name: Show downloaded files
+        run: find release-assets -maxdepth 2 -type f -printf '%p %s bytes\n'
+      - name: Create release and upload IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: EeveeSpotify ${{ inputs.tag }} (Spotify 9.2.2)
+          body: |
+            Locally built IPA from workflow run #${{ inputs.run_id }}.
+            EeveeSpotify 7.5.1 patched build for Spotify 9.2.2.
+            Sign with Sideloadly / AltStore / SideStore before installing.
+          files: release-assets/*
